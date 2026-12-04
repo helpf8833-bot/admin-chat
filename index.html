@@ -1,26 +1,31 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>অ্যাডমিন চ্যাট</title>
+<title>Admin Chat</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif;background:#e9edef;color:#111}
 #root{height:100%}
 button{font:inherit;cursor:pointer}
+[hidden]{display:none!important}
 .btn{background:#075e54;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px}
+.btn.sm{padding:7px 12px;font-size:14px}
+.btn.del{background:#b91c1c}
 .link{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px}
 .err{color:#b91c1c;min-height:1.2em}
+.ok{color:#047857;min-height:1.2em}
 .muted{color:#667;padding:16px}
 
-/* login */
-.login{max-width:380px;margin:12vh auto 0;padding:24px;background:#fff;border-radius:14px;box-shadow:0 2px 10px #0002}
+/* login / signup */
+.login{max-width:380px;margin:8vh auto 0;padding:24px;background:#fff;border-radius:14px;box-shadow:0 2px 10px #0002}
 .login h1{margin:0 0 16px;font-size:22px}
 .login input{display:block;width:100%;margin-bottom:12px;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
 .login .btn{width:100%}
+.login .sw{display:block;margin:14px auto 0;background:none;border:0;color:#075e54;text-decoration:underline;font-size:15px}
+.login small{display:block;color:#667;margin:-4px 0 12px}
 
 /* layout */
 .app{height:100dvh;display:flex;flex-direction:column}
@@ -43,13 +48,19 @@ button{font:inherit;cursor:pointer}
 /* employee list */
 .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer}
 .row.sel{background:#e7f3ef}
-.av{width:42px;height:42px;border-radius:50%;background:#128c7e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.row2{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #eee;background:#fffbeb}
+.row2 .nm{font-size:16px;min-width:0;overflow-wrap:anywhere}
+.row2 small{display:block;color:#667;font-size:12px}
+.sec{background:#f3f4f6;padding:8px 14px;font-weight:700;font-size:14px;color:#374151}
+.av{width:42px;height:42px;border-radius:50%;background:#128c7e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .nm{flex:1;font-size:17px}
 .badge{background:#25d366;color:#fff;border-radius:12px;min-width:24px;padding:2px 8px;text-align:center;font-size:13px;font-weight:700}
 
 /* chat */
 .chatbar{background:#f0f2f5;padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ddd}
 .chatbar b{font-size:17px}
+.chatbar #blk{margin-left:auto}
+.chatbar .del2{background:none;border:1px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:4px 10px;font-size:13px}
 #back{background:none;border:0;font-size:22px;padding:0 6px}
 #empty{margin:auto;color:#667;padding:20px;text-align:center}
 #msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -64,7 +75,24 @@ button{font:inherit;cursor:pointer}
 #txt{flex:1;min-width:0;padding:11px 14px;border-radius:20px;border:1px solid #ccc;font-size:16px}
 .attach{font-size:24px;cursor:pointer;padding:0 4px}
 #send{background:#128c7e;color:#fff;border:0;border-radius:20px;padding:11px 16px;font-size:15px}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111d;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;display:none;z-index:9}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111d;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;display:none;z-index:30}
+
+/* products (employee) */
+#pbar{display:flex;gap:6px;align-items:center;padding:8px;background:#f7f7f7;border-top:1px solid #ddd}
+#psel{flex:1;min-width:0;padding:10px;font-size:16px;border-radius:10px;border:1px solid #ccc;background:#fff}
+#pprice{font-weight:700;color:#075e54;font-size:17px;white-space:nowrap}
+#psend{padding:10px 14px;font-size:15px}
+#psend:disabled{opacity:.4}
+
+/* admin panel */
+#panel{position:fixed;inset:0;background:#fff;z-index:20;overflow:auto}
+.ph{position:sticky;top:0;background:#075e54;color:#fff;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;z-index:2}
+.pc{padding:14px 14px 40px;max-width:640px;margin:auto}
+.pc h3{margin:20px 0 6px;font-size:18px}
+.pc input[type=text],.pc textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+.prow{display:grid;grid-template-columns:1fr 110px;gap:6px;padding:10px 0;border-bottom:1px solid #eee}
+.pact{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.pact .btn{padding:8px 14px;font-size:15px}
 </style>
 </head>
 <body>
@@ -73,23 +101,35 @@ button{font:inherit;cursor:pointer}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// ====== কনফিগ (এগুলো প্রকাশ্য, নিরাপদ) ======
+// ====== Config (public, safe) ======
 const SUPABASE_URL = 'https://hhpvqdnlpjysqnjzsuvz.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_V3D6IGXMSWsaSIA-PBmtIQ_6EcNYymn';
 const MAX_PDF = 10 * 1024 * 1024;
+const ID_DOMAIN = '@staff.example';
+const DEFAULT_AUTO = 'আপনার মেসেজ পেয়েছি। অ্যাডমিন শীঘ্রই উত্তর দেবেন।';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let me = null;          // নিজের প্রোফাইল
-let peerId = null;      // কর্মচারী: অ্যাডমিনের id | অ্যাডমিন: যাকে বেছেছেন
+// Bengali for employees, English for admin
+const L = (bn, en) => (me && me.role === 'admin') ? en : bn;
+const BN = '০১২৩৪৫৬৭৮৯';
+const toBn = s => String(s).replace(/\d/g, d => BN[d]);
+const fmt = n => '৳' + toBn(Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const parseBn = s => parseFloat(String(s).replace(/[০-৯]/g, d => BN.indexOf(d)).replace(/[,\s৳]/g, ''));
+
+let me = null;          // own profile
+let peerId = null;      // employee: admin id | admin: selected employee
 let peerName = '';
-let employees = [];     // শুধু অ্যাডমিনের জন্য
-let unread = {};        // sender_id -> অপঠিত সংখ্যা
+let employees = [];     // admin only
+let unread = {};        // sender_id -> unread count
 let msgs = [];
 let channel = null;
+let products = [];
+let pTimer = null;
+let loginNotice = '';
 
 function toast(t) {
   const el = $('#toast');
@@ -100,59 +140,114 @@ function toast(t) {
 
 function cleanup() {
   if (channel) { sb.removeChannel(channel); channel = null; }
-  me = null; peerId = null; peerName = ''; employees = []; unread = {}; msgs = [];
+  if (pTimer) { clearInterval(pTimer); pTimer = null; }
+  me = null; peerId = null; peerName = ''; employees = []; unread = {}; msgs = []; products = [];
+  const pn = document.getElementById('panel'); if (pn) pn.remove();
 }
 
-// ====== লগইন ======
+function normId(v) {
+  v = v.trim();
+  return v.includes('@') ? v : v.toLowerCase() + ID_DOMAIN;
+}
+
+// ====== Login (English) ======
 function showLogin(msg = '') {
+  cleanup();
+  const note = msg || loginNotice;
+  $('#root').innerHTML = `
+    <div class="login">
+      <h1>Login</h1>
+      <form id="lf">
+        <input id="em" type="text" inputmode="email" autocapitalize="none" placeholder="Email or ID (e.g. emp001)" autocomplete="username" required>
+        <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="btn" type="submit">Sign in</button>
+        <p id="err" class="${msg ? 'err' : 'ok'}">${esc(note)}</p>
+      </form>
+      <button class="sw" id="gosign">Create a new account</button>
+    </div>`;
+  $('#gosign').onclick = () => { loginNotice = ''; showSignup(); };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    loginNotice = '';
+    $('#err').textContent = '';
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: normId($('#em').value), password: $('#pw').value
+    });
+    if (error) { $('#err').className = 'err'; return $('#err').textContent = 'Wrong email/ID or password'; }
+    startApp(data.user);
+  };
+}
+
+// ====== Sign up (English) ======
+function showSignup() {
   cleanup();
   $('#root').innerHTML = `
     <div class="login">
-      <h1>লগইন করুন</h1>
-      <form id="lf">
-        <input id="em" type="email" placeholder="ইমেইল" autocomplete="username" required>
-        <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
-        <button class="btn" type="submit">ঢুকুন</button>
-        <p id="err" class="err">${esc(msg)}</p>
+      <h1>Create account</h1>
+      <form id="sf">
+        <input id="sn" type="text" placeholder="Full name" autocomplete="name" required>
+        <input id="se" type="text" inputmode="email" autocapitalize="none" placeholder="Email or ID (e.g. rahim01)" autocomplete="username" required>
+        <small>An ID may use letters, numbers, . _ - only.</small>
+        <input id="sp" type="password" placeholder="Password (min 6 characters)" autocomplete="new-password" required>
+        <input id="sp2" type="password" placeholder="Confirm password" autocomplete="new-password" required>
+        <button class="btn" type="submit">Sign up</button>
+        <p id="err" class="err"></p>
       </form>
+      <button class="sw" id="goin">Back to login</button>
     </div>`;
-  $('#lf').onsubmit = async e => {
+  $('#goin').onclick = () => showLogin();
+  $('#sf').onsubmit = async e => {
     e.preventDefault();
-    $('#err').textContent = '';
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: $('#em').value.trim(), password: $('#pw').value
-    });
-    if (error) return $('#err').textContent = 'ইমেইল বা পাসওয়ার্ড ভুল';
-    startApp(data.user);
+    const err = t => $('#err').textContent = t;
+    err('');
+    const name = $('#sn').value.trim(), raw = $('#se').value.trim(), pw = $('#sp').value;
+    if (!name) return err('Please enter your name');
+    if (!raw.includes('@') && !/^[A-Za-z0-9._-]+$/.test(raw)) return err('ID may use letters, numbers, . _ - only');
+    if (pw.length < 6) return err('Password must be at least 6 characters');
+    if (pw !== $('#sp2').value) return err('Passwords do not match');
+    const btn = $('#sf button.btn'); btn.disabled = true;
+    const { data, error } = await sb.auth.signUp({ email: normId(raw), password: pw, options: { data: { name } } });
+    btn.disabled = false;
+    if (error) return err(/registered|exists/i.test(error.message) ? 'This email/ID is already registered' : 'Could not sign up: ' + error.message);
+    loginNotice = 'Account created! You can sign in after the admin approves it.';
+    if (data.session) await sb.auth.signOut();
+    showLogin();
   };
 }
 
 async function startApp(user) {
   const { data: p, error } = await sb.from('users').select('*').eq('id', user.id).single();
-  if (error || !p) { await sb.auth.signOut(); return showLogin('প্রোফাইল পাওয়া যায়নি'); }
-  if (!p.is_active) { await sb.auth.signOut(); return showLogin('এই অ্যাকাউন্ট বন্ধ আছে'); }
+  if (error || !p) { await sb.auth.signOut(); return showLogin('Profile not found'); }
+  if (!p.is_active) { await sb.auth.signOut(); return showLogin('Your account is not active yet. Please wait for admin approval.'); }
   me = p;
   if (me.role === 'admin') await startAdmin(); else await startEmployee();
 }
 
-// ====== কাঠামো ======
+// ====== Shell ======
 function renderShell() {
   const isAdmin = me.role === 'admin';
   $('#root').innerHTML = `
     <div class="app ${isAdmin ? 'admin' : 'emp'}" id="app">
-      <div class="top"><b>${isAdmin ? 'অ্যাডমিন প্যানেল' : 'অ্যাডমিনের সাথে চ্যাট'}</b>
-        <span class="grow"></span><span>${esc(me.name)}</span>
-        <button class="link" id="out">বের হোন</button></div>
+      <div class="top"><b>${isAdmin ? 'Admin Panel' : 'অ্যাডমিনের সাথে চ্যাট'}</b>
+        <span class="grow"></span>
+        ${isAdmin ? '<button class="link" id="pm">⚙ Products</button>' : `<span>${esc(me.name)}</span>`}
+        <button class="link" id="out">${L('বের হোন', 'Logout')}</button></div>
       <div class="body">
         ${isAdmin ? '<aside id="side"><div id="list"></div></aside>' : ''}
         <main id="chat">
-          <div class="chatbar"><button id="back">←</button><b id="title">${esc(peerName)}</b></div>
-          <div id="empty" ${isAdmin ? '' : 'hidden'}>বাঁ দিক থেকে একজন কর্মচারী বেছে নিন</div>
+          <div class="chatbar"><button id="back">←</button><b id="title">${esc(peerName)}</b>
+            ${isAdmin ? '<button class="del2" id="blk" hidden>Deactivate</button><button class="del2" id="dlt" hidden>Delete</button>' : ''}</div>
+          <div id="empty" ${isAdmin ? '' : 'hidden'}>Select an employee from the list</div>
           <div id="msgs" hidden></div>
+          ${isAdmin ? '' : `<div id="pbar" hidden>
+            <select id="psel"><option value="">🛒 পণ্য বাছুন</option></select>
+            <span id="pprice"></span>
+            <button class="btn" id="psend" disabled>পাঠান</button>
+          </div>`}
           <div id="compose" hidden>
-            <label class="attach" title="PDF পাঠান">📎<input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
-            <input id="txt" placeholder="মেসেজ লিখুন" autocomplete="off">
-            <button id="send">পাঠান</button>
+            <label class="attach" title="PDF"><span>📎</span><input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
+            <input id="txt" placeholder="${L('মেসেজ লিখুন', 'Type a message')}" autocomplete="off">
+            <button id="send">${L('পাঠান', 'Send')}</button>
           </div>
         </main>
       </div>
@@ -163,17 +258,40 @@ function renderShell() {
   $('#file').onchange = e => { sendPdf(e.target.files[0]); e.target.value = ''; };
   $('#msgs').onclick = onMsgClick;
   if (isAdmin) {
-    $('#list').onclick = e => {
-      const row = e.target.closest('.row');
-      if (row) selectEmployee(row.dataset.id);
-    };
+    $('#pm').onclick = openPanel;
+    $('#list').onclick = onListClick;
     $('#back').onclick = () => {
       peerId = null; msgs = [];
       $('#app').classList.remove('open');
       showThread(false); renderList();
     };
+    $('#blk').onclick = async () => {
+      if (!peerId || !confirm('Deactivate ' + peerName + '? They will not be able to log in.')) return;
+      const { error } = await sb.from('users').update({ is_active: false }).eq('id', peerId);
+      if (error) return toast('Could not deactivate');
+      peerId = null; msgs = [];
+      $('#app').classList.remove('open');
+      showThread(false);
+      await loadEmployees();
+      toast('Deactivated');
+    };
+    $('#dlt').onclick = async () => {
+      if (!peerId || !confirm('Permanently delete ' + peerName + '? Their account and all their messages will be removed.')) return;
+      const { error } = await sb.rpc('delete_employee', { uid: peerId });
+      if (error) return toast('Could not delete');
+      peerId = null; msgs = [];
+      $('#app').classList.remove('open');
+      showThread(false);
+      await loadEmployees();
+      toast('Employee deleted');
+    };
   } else {
     $('#back').style.display = 'none';
+    $('#psel').onchange = showPrice;
+    $('#psend').onclick = async () => {
+      const p = products.find(x => x.id === $('#psel').value); if (!p) return;
+      if (await sendContent(`🛒 ${p.name} — ${fmt(p.price)}`)) { $('#psel').value = ''; showPrice(); }
+    };
   }
 }
 
@@ -181,20 +299,25 @@ function showThread(on) {
   $('#msgs').hidden = !on;
   $('#compose').hidden = !on;
   $('#empty').hidden = on;
+  const pb = $('#pbar'); if (pb) pb.hidden = !on;
+  const bk = $('#blk'); if (bk) bk.hidden = !on;
+  const dl = $('#dlt'); if (dl) dl.hidden = !on;
 }
 
-// ====== কর্মচারীর দিক ======
+// ====== Employee side ======
 async function startEmployee() {
   const { data } = await sb.from('users').select('id,name').eq('role', 'admin').limit(1);
-  if (!data || !data.length) { await sb.auth.signOut(); return showLogin('অ্যাডমিন পাওয়া যায়নি'); }
+  if (!data || !data.length) { await sb.auth.signOut(); return showLogin('Admin not found'); }
   peerId = data[0].id; peerName = data[0].name;
   renderShell();
   showThread(true);
   await openThread();
+  await loadProducts();
+  pTimer = setInterval(() => { if (document.activeElement !== $('#psel')) loadProducts(); }, 60000);
   subscribe();
 }
 
-// ====== অ্যাডমিনের দিক ======
+// ====== Admin side ======
 async function startAdmin() {
   renderShell();
   await loadEmployees();
@@ -214,14 +337,43 @@ async function loadEmployees() {
 
 function renderList() {
   const list = $('#list'); if (!list) return;
-  const sorted = [...employees].sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
-  list.innerHTML = sorted.map(e => `
+  const pending = employees.filter(e => !e.is_active);
+  const active = employees.filter(e => e.is_active)
+    .sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
+  const pendHtml = pending.length ? `
+    <div class="sec">Waiting for approval (${pending.length})</div>
+    ${pending.map(e => `
+      <div class="row2">
+        <div class="nm">${esc(e.name)}<small>${esc(e.phone_or_email || '')}</small></div>
+        <button class="btn sm" data-ap="${esc(e.id)}">Approve</button>
+        <button class="btn sm del" data-rj="${esc(e.id)}">Reject</button>
+      </div>`).join('')}
+    <div class="sec">Employees (${active.length})</div>` : '';
+  list.innerHTML = pendHtml + (active.map(e => `
     <div class="row ${e.id === peerId ? 'sel' : ''}" data-id="${esc(e.id)}">
       <div class="av">${esc((e.name || '?').trim().charAt(0).toUpperCase())}</div>
-      <div class="nm">${esc(e.name)}${e.is_active ? '' : ' (বন্ধ)'}</div>
+      <div class="nm">${esc(e.name)}</div>
       ${unread[e.id] ? `<span class="badge">${unread[e.id]}</span>` : ''}
     </div>`).join('') ||
-    '<p class="muted">এখনো কোনো কর্মচারী নেই। Supabase → Authentication → Users থেকে যোগ করুন।</p>';
+    '<p class="muted">No approved employees yet. New sign-ups appear above for approval.</p>');
+}
+
+async function onListClick(e) {
+  const ap = e.target.closest('button[data-ap]');
+  const rj = e.target.closest('button[data-rj]');
+  if (ap) {
+    const { error } = await sb.from('users').update({ is_active: true }).eq('id', ap.dataset.ap);
+    if (error) return toast('Could not approve');
+    toast('Approved'); return loadEmployees();
+  }
+  if (rj) {
+    if (!confirm('Reject and remove this sign-up?')) return;
+    const { error } = await sb.rpc('delete_employee', { uid: rj.dataset.rj });
+    if (error) return toast('Could not reject');
+    toast('Removed'); return loadEmployees();
+  }
+  const row = e.target.closest('.row');
+  if (row) selectEmployee(row.dataset.id);
 }
 
 async function selectEmployee(id) {
@@ -234,7 +386,7 @@ async function selectEmployee(id) {
   await openThread();
 }
 
-// ====== মেসেজ ======
+// ====== Messages ======
 async function openThread() {
   const m = me.id, p = peerId;
   const { data } = await sb.from('messages').select('*')
@@ -247,14 +399,15 @@ async function openThread() {
 
 function renderMsgs() {
   const box = $('#msgs'); if (!box) return;
+  const loc = me.role === 'admin' ? 'en-GB' : 'bn-BD';
   box.innerHTML = msgs.map(m => {
     const mine = m.sender_id === me.id;
-    const when = new Date(m.created_at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const when = new Date(m.created_at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const pdf = m.pdf_url ? `
       <div class="pdf"><div class="pname">📄 ${esc(m.pdf_name)}</div>
         <div class="pbtn">
-          <button data-act="view" data-path="${esc(m.pdf_url)}">দেখুন</button>
-          <button data-act="dl" data-path="${esc(m.pdf_url)}" data-name="${esc(m.pdf_name)}">ডাউনলোড</button>
+          <button data-act="view" data-path="${esc(m.pdf_url)}">${L('দেখুন', 'View')}</button>
+          <button data-act="dl" data-path="${esc(m.pdf_url)}" data-name="${esc(m.pdf_name)}">${L('ডাউনলোড', 'Download')}</button>
         </div></div>` : '';
     const text = m.content ? `<div>${esc(m.content)}</div>` : '';
     const tag = m.is_auto_reply ? '<span class="tag">Auto-Reply</span>' : '';
@@ -284,28 +437,33 @@ async function sendText() {
   const t = input.value.trim();
   if (!t || !peerId) return;
   input.value = '';
+  if (!(await sendContent(t))) input.value = t;
+}
+
+async function sendContent(t) {
   const { data, error } = await sb.from('messages')
     .insert({ sender_id: me.id, receiver_id: peerId, content: t }).select().single();
-  if (error) { input.value = t; return toast('পাঠানো যায়নি'); }
+  if (error) { toast(L('পাঠানো যায়নি', 'Could not send')); return false; }
   addMsg(data);
+  return true;
 }
 
 async function sendPdf(file) {
   if (!file || !peerId) return;
-  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return toast('শুধু PDF ফাইল দিন');
-  if (file.size > MAX_PDF) return toast('ফাইল ১০ MB এর বেশি হবে না');
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return toast(L('শুধু PDF ফাইল দিন', 'PDF files only'));
+  if (file.size > MAX_PDF) return toast(L('ফাইল ১০ MB এর বেশি হবে না', 'File must be under 10 MB'));
   let name = file.name; if (!/\.pdf$/i.test(name)) name += '.pdf';
-  const folder = me.role === 'admin' ? peerId : me.id;   // থ্রেডের কর্মচারীর ফোল্ডার
+  const folder = me.role === 'admin' ? peerId : me.id;
   const path = `${folder}/${crypto.randomUUID()}.pdf`;
-  toast('আপলোড হচ্ছে...');
+  toast(L('আপলোড হচ্ছে...', 'Uploading...'));
   const up = await sb.storage.from('chat-pdfs').upload(path, file, { contentType: 'application/pdf' });
-  if (up.error) return toast('আপলোড হয়নি');
+  if (up.error) return toast(L('আপলোড হয়নি', 'Upload failed'));
   const { data, error } = await sb.from('messages')
     .insert({ sender_id: me.id, receiver_id: peerId, pdf_url: path, pdf_name: name.slice(0, 120) })
     .select().single();
-  if (error) return toast('পাঠানো যায়নি');
+  if (error) return toast(L('পাঠানো যায়নি', 'Could not send'));
   addMsg(data);
-  toast('PDF পাঠানো হয়েছে');
+  toast(L('PDF পাঠানো হয়েছে', 'PDF sent'));
 }
 
 async function onMsgClick(e) {
@@ -314,23 +472,127 @@ async function onMsgClick(e) {
   if (btn.dataset.act === 'view') {
     const w = window.open('about:blank', '_blank');
     const { data, error } = await sb.storage.from('chat-pdfs').createSignedUrl(path, 300);
-    if (error) { if (w) w.close(); return toast('ফাইল খোলা যায়নি'); }
+    if (error) { if (w) w.close(); return toast(L('ফাইল খোলা যায়নি', 'Could not open file')); }
     if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
   } else {
     const { data, error } = await sb.storage.from('chat-pdfs')
       .createSignedUrl(path, 300, { download: btn.dataset.name || true });
-    if (error) return toast('ডাউনলোড হয়নি');
+    if (error) return toast(L('ডাউনলোড হয়নি', 'Download failed'));
     const a = document.createElement('a');
     a.href = data.signedUrl; document.body.appendChild(a); a.click(); a.remove();
   }
 }
 
-// ====== রিয়েলটাইম ======
+// ====== Products (employee) ======
+async function loadProducts() {
+  const { data } = await sb.from('products').select('*').eq('is_active', true).order('name');
+  products = data || [];
+  const s = $('#psel'); if (!s) return;
+  const cur = s.value;
+  s.innerHTML = '<option value="">🛒 পণ্য বাছুন</option>' +
+    products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  if (products.some(p => p.id === cur)) s.value = cur;
+  showPrice();
+}
+
+function showPrice() {
+  const s = $('#psel'); if (!s) return;
+  const p = products.find(x => x.id === s.value);
+  $('#pprice').textContent = p ? fmt(p.price) : '';
+  $('#psend').disabled = !p;
+}
+
+// ====== Products & auto-reply (admin, English UI) ======
+function openPanel() {
+  if ($('#panel')) return;
+  const ov = document.createElement('div');
+  ov.id = 'panel';
+  ov.innerHTML = `<div class="ph"><b>Products &amp; Settings</b><span class="grow"></span>
+    <button class="link" id="pclose">✕ Close</button></div>
+    <div class="pc" id="pbody"><p class="muted">Loading...</p></div>`;
+  document.body.appendChild(ov);
+  $('#pclose').onclick = () => ov.remove();
+  ov.addEventListener('click', onPanelClick);
+  panelLoad();
+}
+
+async function panelLoad() {
+  const body = $('#pbody'); if (!body) return;
+  const [p, s] = await Promise.all([
+    sb.from('products').select('*').order('name'),
+    sb.from('app_settings').select('*')
+  ]);
+  if (p.error) { body.innerHTML = '<p class="err">Products table not found. Run the SQL in Supabase first.</p>'; return; }
+  const set = {}; (s.data || []).forEach(r => set[r.key] = r.value);
+  const list = p.data || [];
+  body.innerHTML = `
+    <h3>Add product</h3>
+    <div class="prow">
+      <input id="npn" type="text" placeholder="Product name (বাংলায়)">
+      <input id="npp" type="text" inputmode="text" placeholder="Price e.g. ৩০">
+      <div class="pact"><button class="btn" data-act="padd">Add</button></div>
+    </div>
+    <h3>Product list</h3>
+    ${list.map(r => `
+      <div class="prow" data-id="${esc(r.id)}">
+        <input type="text" class="pn" value="${esc(r.name)}">
+        <input type="text" inputmode="text" class="pp" value="${esc(toBn(Number(r.price)))}">
+        <div class="pact">
+          <label><input type="checkbox" class="pa" ${r.is_active ? 'checked' : ''}> Available today</label>
+          <span class="grow"></span>
+          <button class="btn" data-act="psave">Save</button>
+          <button class="btn del" data-act="pdel">Delete</button>
+        </div>
+      </div>`).join('') || '<p class="muted">No products yet.</p>'}
+    <h3>Auto-reply</h3>
+    <label><input type="checkbox" id="are" ${set.auto_reply_enabled === 'false' ? '' : 'checked'}> Automatically reply when an employee sends a message</label>
+    <textarea id="art" rows="3" style="margin-top:8px">${esc(set.auto_reply_text || DEFAULT_AUTO)}</textarea>
+    <p class="muted" style="padding:6px 0">The same employee gets at most one auto-reply per hour.</p>
+    <button class="btn" data-act="asave">Save auto-reply</button>`;
+}
+
+async function onPanelClick(e) {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const act = b.dataset.act, row = b.closest('.prow');
+  if (act === 'padd') {
+    const name = $('#npn').value.trim(), price = parseBn($('#npp').value);
+    if (!name || isNaN(price) || price < 0) return toast('Enter a name and a valid price');
+    const { error } = await sb.from('products').insert({ name, price, is_active: true });
+    if (error) return toast('Could not add');
+    toast('Product added'); return panelLoad();
+  }
+  if (act === 'psave') {
+    const name = $('.pn', row).value.trim(), price = parseBn($('.pp', row).value);
+    if (!name || isNaN(price) || price < 0) return toast('Check name and price');
+    const { error } = await sb.from('products')
+      .update({ name, price, is_active: $('.pa', row).checked }).eq('id', row.dataset.id);
+    return toast(error ? 'Could not save' : 'Saved');
+  }
+  if (act === 'pdel') {
+    if (!confirm('Delete this product?')) return;
+    const { error } = await sb.from('products').delete().eq('id', row.dataset.id);
+    if (error) return toast('Could not delete');
+    return panelLoad();
+  }
+  if (act === 'asave') {
+    const { error } = await sb.from('app_settings').upsert([
+      { key: 'auto_reply_enabled', value: $('#are').checked ? 'true' : 'false' },
+      { key: 'auto_reply_text', value: $('#art').value.trim() }
+    ], { onConflict: 'key' });
+    return toast(error ? 'Could not save' : 'Auto-reply saved');
+  }
+}
+
+// ====== Realtime ======
 function subscribe() {
   if (channel) sb.removeChannel(channel);
   channel = sb.channel('chat-messages')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
       payload => onNew(payload.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'products' },
+      () => { if (me && me.role !== 'admin') loadProducts(); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'users' },
+      () => { if (me && me.role === 'admin') loadEmployees(); })
     .subscribe();
 }
 
@@ -346,7 +608,7 @@ function onNew(m) {
   }
 }
 
-// ====== শুরু ======
+// ====== Start ======
 sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') showLogin(); });
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
