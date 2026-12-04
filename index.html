@@ -1,1 +1,357 @@
 
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>অ্যাডমিন চ্যাট</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,"Noto Sans Bengali","Hind Siliguri",sans-serif;background:#e9edef;color:#111}
+#root{height:100%}
+button{font:inherit;cursor:pointer}
+.btn{background:#075e54;color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:16px}
+.link{background:none;border:0;color:#fff;text-decoration:underline;font-size:14px}
+.err{color:#b91c1c;min-height:1.2em}
+.muted{color:#667;padding:16px}
+
+/* login */
+.login{max-width:380px;margin:12vh auto 0;padding:24px;background:#fff;border-radius:14px;box-shadow:0 2px 10px #0002}
+.login h1{margin:0 0 16px;font-size:22px}
+.login input{display:block;width:100%;margin-bottom:12px;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+.login .btn{width:100%}
+
+/* layout */
+.app{height:100dvh;display:flex;flex-direction:column}
+.top{background:#075e54;color:#fff;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.top b{font-size:18px}
+.grow{flex:1}
+.body{flex:1;min-height:0;display:flex}
+#side{width:100%;overflow:auto;background:#fff}
+#chat{display:none;flex:1;flex-direction:column;min-width:0;background:#efeae2}
+.emp #side{display:none}
+.emp #chat{display:flex}
+.admin.open #side{display:none}
+.admin.open #chat{display:flex}
+@media(min-width:800px){
+  #side{width:320px;flex:none;display:block!important;border-right:1px solid #ddd}
+  .admin #chat{display:flex}
+  #back{display:none!important}
+}
+
+/* employee list */
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer}
+.row.sel{background:#e7f3ef}
+.av{width:42px;height:42px;border-radius:50%;background:#128c7e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.nm{flex:1;font-size:17px}
+.badge{background:#25d366;color:#fff;border-radius:12px;min-width:24px;padding:2px 8px;text-align:center;font-size:13px;font-weight:700}
+
+/* chat */
+.chatbar{background:#f0f2f5;padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #ddd}
+.chatbar b{font-size:17px}
+#back{background:none;border:0;font-size:22px;padding:0 6px}
+#empty{margin:auto;color:#667;padding:20px;text-align:center}
+#msgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:82%;padding:8px 10px;border-radius:10px;background:#fff;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 1px #0002}
+.b.me{background:#d9fdd3;align-self:flex-end}
+.meta{font-size:11px;color:#667;margin-top:3px;white-space:normal}
+.tag{background:#fde68a;border-radius:6px;padding:1px 6px;font-size:11px;margin-left:6px;color:#78350f}
+.pdf{background:#f6f6f6;border:1px solid #ddd;border-radius:8px;padding:8px;margin-bottom:4px;white-space:normal}
+.pname{font-weight:600;margin-bottom:6px;overflow-wrap:anywhere}
+.pbtn button{border:1px solid #128c7e;background:#fff;color:#075e54;border-radius:8px;padding:6px 10px;margin-right:6px;font-size:14px}
+#compose{display:flex;align-items:center;gap:6px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:#f0f2f5}
+#txt{flex:1;min-width:0;padding:11px 14px;border-radius:20px;border:1px solid #ccc;font-size:16px}
+.attach{font-size:24px;cursor:pointer;padding:0 4px}
+#send{background:#128c7e;color:#fff;border:0;border-radius:20px;padding:11px 16px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111d;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ====== কনফিগ (এগুলো প্রকাশ্য, নিরাপদ) ======
+const SUPABASE_URL = 'https://hhpvqdnlpjysqnjzsuvz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_V3D6IGXMSWsaSIA-PBmtIQ_6EcNYymn';
+const MAX_PDF = 10 * 1024 * 1024;
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let me = null;          // নিজের প্রোফাইল
+let peerId = null;      // কর্মচারী: অ্যাডমিনের id | অ্যাডমিন: যাকে বেছেছেন
+let peerName = '';
+let employees = [];     // শুধু অ্যাডমিনের জন্য
+let unread = {};        // sender_id -> অপঠিত সংখ্যা
+let msgs = [];
+let channel = null;
+
+function toast(t) {
+  const el = $('#toast');
+  el.textContent = t; el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.style.display = 'none', 2500);
+}
+
+function cleanup() {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  me = null; peerId = null; peerName = ''; employees = []; unread = {}; msgs = [];
+}
+
+// ====== লগইন ======
+function showLogin(msg = '') {
+  cleanup();
+  $('#root').innerHTML = `
+    <div class="login">
+      <h1>লগইন করুন</h1>
+      <form id="lf">
+        <input id="em" type="email" placeholder="ইমেইল" autocomplete="username" required>
+        <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" required>
+        <button class="btn" type="submit">ঢুকুন</button>
+        <p id="err" class="err">${esc(msg)}</p>
+      </form>
+    </div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    $('#err').textContent = '';
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $('#em').value.trim(), password: $('#pw').value
+    });
+    if (error) return $('#err').textContent = 'ইমেইল বা পাসওয়ার্ড ভুল';
+    startApp(data.user);
+  };
+}
+
+async function startApp(user) {
+  const { data: p, error } = await sb.from('users').select('*').eq('id', user.id).single();
+  if (error || !p) { await sb.auth.signOut(); return showLogin('প্রোফাইল পাওয়া যায়নি'); }
+  if (!p.is_active) { await sb.auth.signOut(); return showLogin('এই অ্যাকাউন্ট বন্ধ আছে'); }
+  me = p;
+  if (me.role === 'admin') await startAdmin(); else await startEmployee();
+}
+
+// ====== কাঠামো ======
+function renderShell() {
+  const isAdmin = me.role === 'admin';
+  $('#root').innerHTML = `
+    <div class="app ${isAdmin ? 'admin' : 'emp'}" id="app">
+      <div class="top"><b>${isAdmin ? 'অ্যাডমিন প্যানেল' : 'অ্যাডমিনের সাথে চ্যাট'}</b>
+        <span class="grow"></span><span>${esc(me.name)}</span>
+        <button class="link" id="out">বের হোন</button></div>
+      <div class="body">
+        ${isAdmin ? '<aside id="side"><div id="list"></div></aside>' : ''}
+        <main id="chat">
+          <div class="chatbar"><button id="back">←</button><b id="title">${esc(peerName)}</b></div>
+          <div id="empty" ${isAdmin ? '' : 'hidden'}>বাঁ দিক থেকে একজন কর্মচারী বেছে নিন</div>
+          <div id="msgs" hidden></div>
+          <div id="compose" hidden>
+            <label class="attach" title="PDF পাঠান">📎<input type="file" id="file" accept="application/pdf,.pdf" hidden></label>
+            <input id="txt" placeholder="মেসেজ লিখুন" autocomplete="off">
+            <button id="send">পাঠান</button>
+          </div>
+        </main>
+      </div>
+    </div>`;
+  $('#out').onclick = async () => { await sb.auth.signOut(); };
+  $('#send').onclick = sendText;
+  $('#txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+  $('#file').onchange = e => { sendPdf(e.target.files[0]); e.target.value = ''; };
+  $('#msgs').onclick = onMsgClick;
+  if (isAdmin) {
+    $('#list').onclick = e => {
+      const row = e.target.closest('.row');
+      if (row) selectEmployee(row.dataset.id);
+    };
+    $('#back').onclick = () => {
+      peerId = null; msgs = [];
+      $('#app').classList.remove('open');
+      showThread(false); renderList();
+    };
+  } else {
+    $('#back').style.display = 'none';
+  }
+}
+
+function showThread(on) {
+  $('#msgs').hidden = !on;
+  $('#compose').hidden = !on;
+  $('#empty').hidden = on;
+}
+
+// ====== কর্মচারীর দিক ======
+async function startEmployee() {
+  const { data } = await sb.from('users').select('id,name').eq('role', 'admin').limit(1);
+  if (!data || !data.length) { await sb.auth.signOut(); return showLogin('অ্যাডমিন পাওয়া যায়নি'); }
+  peerId = data[0].id; peerName = data[0].name;
+  renderShell();
+  showThread(true);
+  await openThread();
+  subscribe();
+}
+
+// ====== অ্যাডমিনের দিক ======
+async function startAdmin() {
+  renderShell();
+  await loadEmployees();
+  subscribe();
+}
+
+async function loadEmployees() {
+  const [u, un] = await Promise.all([
+    sb.from('users').select('id,name,phone_or_email,is_active').eq('role', 'employee').order('name'),
+    sb.from('messages').select('sender_id').eq('receiver_id', me.id).is('read_at', null)
+  ]);
+  employees = u.data || [];
+  unread = {};
+  (un.data || []).forEach(r => unread[r.sender_id] = (unread[r.sender_id] || 0) + 1);
+  renderList();
+}
+
+function renderList() {
+  const list = $('#list'); if (!list) return;
+  const sorted = [...employees].sort((a, b) => (unread[b.id] || 0) - (unread[a.id] || 0));
+  list.innerHTML = sorted.map(e => `
+    <div class="row ${e.id === peerId ? 'sel' : ''}" data-id="${esc(e.id)}">
+      <div class="av">${esc((e.name || '?').trim().charAt(0).toUpperCase())}</div>
+      <div class="nm">${esc(e.name)}${e.is_active ? '' : ' (বন্ধ)'}</div>
+      ${unread[e.id] ? `<span class="badge">${unread[e.id]}</span>` : ''}
+    </div>`).join('') ||
+    '<p class="muted">এখনো কোনো কর্মচারী নেই। Supabase → Authentication → Users থেকে যোগ করুন।</p>';
+}
+
+async function selectEmployee(id) {
+  const e = employees.find(x => x.id === id); if (!e) return;
+  peerId = id; peerName = e.name;
+  $('#title').textContent = peerName;
+  $('#app').classList.add('open');
+  showThread(true);
+  renderList();
+  await openThread();
+}
+
+// ====== মেসেজ ======
+async function openThread() {
+  const m = me.id, p = peerId;
+  const { data } = await sb.from('messages').select('*')
+    .or(`and(sender_id.eq.${m},receiver_id.eq.${p}),and(sender_id.eq.${p},receiver_id.eq.${m})`)
+    .order('created_at', { ascending: false }).limit(200);
+  msgs = (data || []).reverse();
+  renderMsgs();
+  markRead();
+}
+
+function renderMsgs() {
+  const box = $('#msgs'); if (!box) return;
+  box.innerHTML = msgs.map(m => {
+    const mine = m.sender_id === me.id;
+    const when = new Date(m.created_at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const pdf = m.pdf_url ? `
+      <div class="pdf"><div class="pname">📄 ${esc(m.pdf_name)}</div>
+        <div class="pbtn">
+          <button data-act="view" data-path="${esc(m.pdf_url)}">দেখুন</button>
+          <button data-act="dl" data-path="${esc(m.pdf_url)}" data-name="${esc(m.pdf_name)}">ডাউনলোড</button>
+        </div></div>` : '';
+    const text = m.content ? `<div>${esc(m.content)}</div>` : '';
+    const tag = m.is_auto_reply ? '<span class="tag">Auto-Reply</span>' : '';
+    return `<div class="b ${mine ? 'me' : ''}">${pdf}${text}<div class="meta">${esc(when)}${tag}</div></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function addMsg(m) {
+  if (msgs.some(x => x.id === m.id)) return;
+  msgs.push(m);
+  renderMsgs();
+}
+
+async function markRead() {
+  const pending = msgs.filter(x => x.receiver_id === me.id && x.sender_id === peerId && !x.read_at);
+  if (!pending.length) return;
+  const now = new Date().toISOString();
+  await sb.from('messages').update({ read_at: now })
+    .eq('receiver_id', me.id).eq('sender_id', peerId).is('read_at', null);
+  pending.forEach(x => x.read_at = now);
+  if (me.role === 'admin') { unread[peerId] = 0; renderList(); }
+}
+
+async function sendText() {
+  const input = $('#txt');
+  const t = input.value.trim();
+  if (!t || !peerId) return;
+  input.value = '';
+  const { data, error } = await sb.from('messages')
+    .insert({ sender_id: me.id, receiver_id: peerId, content: t }).select().single();
+  if (error) { input.value = t; return toast('পাঠানো যায়নি'); }
+  addMsg(data);
+}
+
+async function sendPdf(file) {
+  if (!file || !peerId) return;
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return toast('শুধু PDF ফাইল দিন');
+  if (file.size > MAX_PDF) return toast('ফাইল ১০ MB এর বেশি হবে না');
+  let name = file.name; if (!/\.pdf$/i.test(name)) name += '.pdf';
+  const folder = me.role === 'admin' ? peerId : me.id;   // থ্রেডের কর্মচারীর ফোল্ডার
+  const path = `${folder}/${crypto.randomUUID()}.pdf`;
+  toast('আপলোড হচ্ছে...');
+  const up = await sb.storage.from('chat-pdfs').upload(path, file, { contentType: 'application/pdf' });
+  if (up.error) return toast('আপলোড হয়নি');
+  const { data, error } = await sb.from('messages')
+    .insert({ sender_id: me.id, receiver_id: peerId, pdf_url: path, pdf_name: name.slice(0, 120) })
+    .select().single();
+  if (error) return toast('পাঠানো যায়নি');
+  addMsg(data);
+  toast('PDF পাঠানো হয়েছে');
+}
+
+async function onMsgClick(e) {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const path = btn.dataset.path;
+  if (btn.dataset.act === 'view') {
+    const w = window.open('about:blank', '_blank');
+    const { data, error } = await sb.storage.from('chat-pdfs').createSignedUrl(path, 300);
+    if (error) { if (w) w.close(); return toast('ফাইল খোলা যায়নি'); }
+    if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+  } else {
+    const { data, error } = await sb.storage.from('chat-pdfs')
+      .createSignedUrl(path, 300, { download: btn.dataset.name || true });
+    if (error) return toast('ডাউনলোড হয়নি');
+    const a = document.createElement('a');
+    a.href = data.signedUrl; document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+
+// ====== রিয়েলটাইম ======
+function subscribe() {
+  if (channel) sb.removeChannel(channel);
+  channel = sb.channel('chat-messages')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
+      payload => onNew(payload.new))
+    .subscribe();
+}
+
+function onNew(m) {
+  const other = m.sender_id === me.id ? m.receiver_id : m.sender_id;
+  if (me.role === 'admin' && !employees.some(x => x.id === other)) loadEmployees();
+  if (other === peerId) {
+    addMsg(m);
+    if (m.receiver_id === me.id) markRead();
+  } else if (me.role === 'admin' && m.receiver_id === me.id) {
+    unread[m.sender_id] = (unread[m.sender_id] || 0) + 1;
+    renderList();
+  }
+}
+
+// ====== শুরু ======
+sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') showLogin(); });
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) startApp(session.user); else showLogin();
+})();
+</script>
+</body>
+</html>
